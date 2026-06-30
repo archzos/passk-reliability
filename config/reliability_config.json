@@ -1,0 +1,10 @@
+{
+  "k": 8,
+  "agent": {
+    "spec": "generic:./examples/run_custom_agent.py"
+  },
+  "task_suite": "./examples/generic_task_suite.yaml",
+  "report": {
+    "output_db": "report/results.duckdb"
+  }
+}
