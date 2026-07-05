@@ -10,11 +10,13 @@ from pathlib import Path
 from passk_reliability.adapters import GenericAgentAdapter, LangGraphAdapter, MCPAdapter
 from passk_reliability.adapters.base import AgentAdapter
 from passk_reliability.metrics import (
+    cost_per_reliable_task,
     compute_error_accrual_curve,
     compute_variance_profile,
     pass_at_1_rate,
     pass_caret_curve,
     pass_caret_rate,
+    total_trial_cost,
     validate_pass_caret_sanity,
 )
 from passk_reliability.models import ReliabilityReport, TaskRun
@@ -102,6 +104,8 @@ def run_reliability(
         variance_profile=variance,
         error_accrual_curve=error_curve,
         policy_violation_rate=policy_rate,
+        total_cost_usd=total_trial_cost(task_runs, k_value),
+        cost_per_reliable_task_usd=cost_per_reliable_task(task_runs, k_value),
     )
 
     write_report(db_path=output_db, report=report, task_runs=task_runs)

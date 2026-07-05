@@ -28,10 +28,14 @@ def initialize_db(db_path: str) -> None:
                 variance_json TEXT NOT NULL,
                 policy_violation_rate DOUBLE NOT NULL,
                 pass_caret_curve_json TEXT NOT NULL,
-                error_accrual_curve_json TEXT NOT NULL
+                error_accrual_curve_json TEXT NOT NULL,
+                total_cost_usd DOUBLE NOT NULL DEFAULT 0.0,
+                cost_per_reliable_task_usd DOUBLE NOT NULL DEFAULT 0.0
             )
             """
         )
+        conn.execute("ALTER TABLE runs ADD COLUMN IF NOT EXISTS total_cost_usd DOUBLE DEFAULT 0.0")
+        conn.execute("ALTER TABLE runs ADD COLUMN IF NOT EXISTS cost_per_reliable_task_usd DOUBLE DEFAULT 0.0")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS task_runs (
@@ -68,7 +72,7 @@ def write_report(*, db_path: str, report: ReliabilityReport, task_runs: list[Tas
         conn.execute("DELETE FROM runs WHERE run_id = ?", [report.run_id])
 
         conn.execute(
-            "INSERT INTO runs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO runs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 report.run_id,
                 datetime.now(UTC).replace(tzinfo=None),
@@ -80,6 +84,8 @@ def write_report(*, db_path: str, report: ReliabilityReport, task_runs: list[Tas
                 report.policy_violation_rate,
                 json.dumps(report.pass_caret_curve),
                 json.dumps([asdict(point) for point in report.error_accrual_curve]),
+                report.total_cost_usd,
+                report.cost_per_reliable_task_usd,
             ],
         )
 
@@ -122,7 +128,8 @@ def fetch_latest_report(db_path: str) -> dict[str, object] | None:
             """
             SELECT run_id, k, task_count, pass_at_1_rate, pass_caret_rate,
                    variance_json, policy_violation_rate,
-                   pass_caret_curve_json, error_accrual_curve_json
+                   pass_caret_curve_json, error_accrual_curve_json,
+                   total_cost_usd, cost_per_reliable_task_usd
             FROM runs
             ORDER BY created_at DESC
             LIMIT 1
@@ -142,4 +149,6 @@ def fetch_latest_report(db_path: str) -> dict[str, object] | None:
         "policy_violation_rate": run[6],
         "pass_caret_curve": {int(k): v for k, v in json.loads(run[7]).items()},
         "error_accrual_curve": json.loads(run[8]),
+        "total_cost_usd": run[9],
+        "cost_per_reliable_task_usd": run[10],
     }
