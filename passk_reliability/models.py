@@ -70,3 +70,5 @@ class ReliabilityReport:
     variance_profile: VarianceProfile
     error_accrual_curve: list[ErrorAccrualPoint]
     policy_violation_rate: float
+    total_cost_usd: float = 0.0
+    cost_per_reliable_task_usd: float = 0.0

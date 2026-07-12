@@ -1,8 +1,10 @@
 from passk_reliability.metrics import (
+    cost_per_reliable_task,
     compute_variance_profile,
     pass_at_1_rate,
     pass_caret_rate,
     task_pass_caret,
+    total_trial_cost,
     validate_pass_caret_sanity,
 )
 from passk_reliability.models import TaskDefinition, TaskRun, TrialResult
@@ -13,6 +15,15 @@ def _task_run(task_id: str, outcomes: list[bool]) -> TaskRun:
     trials = [
         TrialResult(task_id=task_id, trial_index=i + 1, success=outcome, response_text="x")
         for i, outcome in enumerate(outcomes)
+    ]
+    return TaskRun(task=task, trials=trials)
+
+
+def _task_run_with_cost(task_id: str, outcomes: list[bool], costs: list[float]) -> TaskRun:
+    task = TaskDefinition(task_id=task_id, domain="test", prompt="p")
+    trials = [
+        TrialResult(task_id=task_id, trial_index=i + 1, success=outcome, response_text="x", metadata={"cost_usd": cost})
+        for i, (outcome, cost) in enumerate(zip(outcomes, costs, strict=False))
     ]
     return TaskRun(task=task, trials=trials)
 
@@ -47,3 +58,12 @@ def test_pass_caret_rate_is_never_above_pass_at_1_rate() -> None:
     ]
     assert pass_caret_rate(runs, 8) <= pass_at_1_rate(runs)
     validate_pass_caret_sanity(runs, 8)
+
+
+def test_cost_per_reliable_task_computes_from_trial_metadata() -> None:
+    runs = [
+        _task_run_with_cost("a", [True, True], [0.2, 0.2]),
+        _task_run_with_cost("b", [True, False], [0.1, 0.1]),
+    ]
+    assert abs(total_trial_cost(runs, 2) - 0.6) < 1e-9
+    assert abs(cost_per_reliable_task(runs, 2) - 0.6) < 1e-9

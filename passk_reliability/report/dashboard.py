@@ -20,10 +20,12 @@ def render(db_path: str) -> None:
         st.info("No runs found. Execute `passk-reliability run` first.")
         return
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4, col5 = st.columns(5)
     col1.metric("pass@1", f"{report['pass_at_1_rate']:.3f}")
     col2.metric("pass^k", f"{report['pass_caret_rate']:.3f}")
     col3.metric("policy violation rate", f"{report['policy_violation_rate']:.3f}")
+    col4.metric("total cost (USD)", f"{report['total_cost_usd']:.4f}")
+    col5.metric("cost / reliable task (USD)", f"{report['cost_per_reliable_task_usd']:.4f}")
 
     curve = report["pass_caret_curve"]
     curve_fig = go.Figure()

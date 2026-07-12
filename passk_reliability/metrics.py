@@ -100,3 +100,26 @@ def validate_pass_caret_sanity(task_runs: list[TaskRun], k: int) -> None:
     """Enforce pass^k <= pass@1 as an invariant sanity check."""
     if pass_caret_rate(task_runs, k) > pass_at_1_rate(task_runs):
         raise AssertionError("Sanity check failed: pass^k exceeded pass@1")
+
+
+def total_trial_cost(task_runs: list[TaskRun], k: int) -> float:
+    """Sum trial-level cost metadata across first-k trials."""
+    total = 0.0
+    for task_run in task_runs:
+        for trial in task_run.trials[:k]:
+            value = trial.metadata.get("cost_usd")
+            if value is None:
+                continue
+            try:
+                total += float(value)
+            except (TypeError, ValueError):
+                continue
+    return total
+
+
+def cost_per_reliable_task(task_runs: list[TaskRun], k: int) -> float:
+    """Compute total cost divided by count of strict pass^k tasks."""
+    reliable_tasks = sum(task_pass_caret(task_run, k) for task_run in task_runs)
+    if reliable_tasks == 0:
+        return 0.0
+    return total_trial_cost(task_runs, k) / reliable_tasks

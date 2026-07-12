@@ -36,3 +36,5 @@ def test_runner_and_store_end_to_end(tmp_path: Path) -> None:
     assert latest is not None
     assert "pass_caret_rate" in latest
     assert int(latest["k"]) == 8
+    assert "total_cost_usd" in latest
+    assert "cost_per_reliable_task_usd" in latest
